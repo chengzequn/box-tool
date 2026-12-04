@@ -1,0 +1,35 @@
+# Node
+node_modules/
+dist/
+dist-ssr/
+*.local
+npm-debug.log*
+pnpm-debug.log*
+
+# Vite / Tauri
+.vite/
+apps/client/src-tauri/target/
+apps/client/src-tauri/gen/
+
+# Java / Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+.mvn/timing.properties
+
+# 运行时目录
+data/
+logs/
+*.log
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+!.vscode/extensions.json
+
+# 系统
+.DS_Store
+Thumbs.db

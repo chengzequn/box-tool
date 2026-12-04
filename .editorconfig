@@ -1,0 +1,19 @@
+root = true
+
+[*]
+charset = utf-8
+# 本项目为 Windows 本地开发环境，统一使用 CRLF（mvnw 例外，见下）
+end_of_line = crlf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+
+[*.{java,xml,yml,yaml}]
+indent_size = 4
+
+[*.{ts,js,vue,json,scss,css,html,md,properties}]
+indent_size = 2
+
+# Maven Wrapper 的 Linux/macOS 脚本必须保持 LF，否则 sh 解析失败
+[mvnw]
+end_of_line = lf

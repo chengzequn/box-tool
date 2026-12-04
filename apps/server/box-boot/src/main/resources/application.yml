@@ -1,0 +1,66 @@
+server:
+  port: 48081
+  shutdown: graceful
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  application:
+    name: box-server
+  servlet:
+    multipart:
+      max-file-size: 60MB
+      max-request-size: 200MB
+  jackson:
+    default-property-inclusion: non_null
+    mapper:
+      # 允许前端以小写枚举值传参（如 a4 / contain）
+      accept-case-insensitive-enums: true
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+box:
+  storage:
+    # 转换产物临时目录，相对启动目录
+    tmp-dir: ./data/tmp
+    # 文件保留时长（分钟）
+    ttl-minutes: 120
+    # 过期文件清理表达式，默认每小时
+    cleanup-cron: "0 0 * * * *"
+  quota:
+    # 匿名用户每日可用次数
+    anonymous-daily-limit: 20
+    # 会员用户每日可用次数（接入会员体系后生效）
+    member-daily-limit: 200
+  image-pdf:
+    max-files: 20
+    max-file-size-mb: 20
+    max-margin-mm: 50
+  image:
+    max-files: 20
+    max-file-size-mb: 20
+    max-dimension: 12000
+    min-dimension: 16
+  pdf:
+    max-files: 20
+    max-file-size-mb: 50
+    max-pages: 500
+    max-render-pages: 200
+    dpi-min: 72
+    dpi-max: 300
+  net:
+    connect-timeout-ms: 3000
+    max-ports: 16
+    max-redirects: 5
+    # 本地工具箱默认允许探测内网/本机；公网部署请改为 false
+    allow-private-target: true
+  web:
+    # 开发服务器（端口可能变动）与 Tauri 桌面端来源；生产环境请改成具体域名
+    cors-allowed-origin-patterns: http://localhost:[*],http://127.0.0.1:[*],tauri://localhost,http://tauri.localhost
+
+logging:
+  config: classpath:logback-spring.xml
+  level:
+    com.boxtool: info

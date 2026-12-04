@@ -1,0 +1,8 @@
+box:
+  storage:
+    tmp-dir: ./data/tmp-local
+
+logging:
+  level:
+    com.boxtool: debug
+    org.apache.pdfbox: info

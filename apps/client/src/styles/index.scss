@@ -1,0 +1,106 @@
+@use './var' as *;
+
+:root {
+  --box-primary: #{$primary};
+  --box-text-primary: #{$text-primary};
+  --box-text-secondary: #{$text-secondary};
+  --box-border: #{$border-color};
+  --box-card-radius: #{$radius-lg};
+  --box-card-shadow: #{$shadow-card};
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: $bg-page;
+  color: $text-primary;
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.page {
+  padding: 24px 28px 40px;
+}
+
+.page__header {
+  margin-bottom: 20px;
+}
+
+.page__title {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.page__desc {
+  margin: 0;
+  color: $text-secondary;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.box-card {
+  background: $bg-card;
+  border: 1px solid $border-color;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-card;
+  padding: 20px;
+}
+
+.text-secondary {
+  color: $text-secondary;
+}
+
+.panel-title {
+  margin: 0 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.settings-form {
+  .el-form-item {
+    margin-bottom: 16px;
+  }
+
+  .el-radio-group {
+    flex-wrap: wrap;
+  }
+}
+
+.panel-actions {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.form-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: $text-secondary;
+}
+
+@media (max-width: 720px) {
+  .page {
+    padding: 16px 14px 32px;
+  }
+
+  .page__title {
+    font-size: 19px;
+  }
+}
