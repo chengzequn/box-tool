@@ -40,6 +40,8 @@ X-Device-Id: 6f1d2c9a4b7e8f03a1c5d6e7f8091a2b
 | POST | `/app-api/tool/port-check` | 端口检测（JSON） |
 | POST | `/app-api/tool/dns-lookup` | DNS 查询（JSON） |
 | POST | `/app-api/tool/http-probe` | HTTP 探测（JSON） |
+| POST | `/app-api/tool/browser-ext-trust` | 写入 / 移除浏览器扩展信任策略（Windows） |
+| GET | `/app-api/tool/browser-ext-trust/status` | 查询浏览器扩展信任策略现状（Windows） |
 | GET | `/app-api/tool/download/{token}` | 下载生成物 |
 
 ---
@@ -226,12 +228,18 @@ curl.exe -X POST http://localhost:48081/app-api/tool/image-to-pdf `
 | 字段 | 取值 | 默认 | 说明 |
 | --- | --- | --- | --- |
 | text | string | - | 必填，水印文字 |
-| fontSize | 8 - 200 | 32 | 字号（像素） |
-| color | `#RRGGBB` | `#FFFFFF` | 文字颜色，带黑色描边阴影 |
-| opacity | 5 - 100 | 55 | 不透明度（百分比） |
-| position | `TOP_LEFT` … `BOTTOM_RIGHT` | `BOTTOM_RIGHT` | 九宫格位置 |
-| padding | 0 - 500 | 24 | 距图片边缘留白（像素） |
+| mode | `TILE` / `SINGLE` | `TILE` | `TILE` 绕中心旋转后平铺铺满整图，`SINGLE` 单条按九宫格定位 |
+| fontSizePercent | 1 - 20 | 5 | 字号占图片宽度的百分比，按原图分辨率换算 |
+| spacing | 0.5 - 8 | 2 | 平铺间距，字号大小的倍数，仅 `TILE` 生效 |
+| angle | 0 - 90 | 30 | 逆时针倾斜角度（度），仅 `TILE` 生效 |
+| color | `#RRGGBB` | `#9CA3AF` | 文字颜色 |
+| opacity | 5 - 100 | 35 | 不透明度（百分比） |
+| position | `TOP_LEFT` … `BOTTOM_RIGHT` | `CENTER` | 单条模式的位置，仅 `SINGLE` 生效 |
+| padding | 0 - 500 | 24 | 单条模式距图片边缘留白（像素） |
 | format / fileName | 同压缩 | - | 输出格式与文件名 |
+
+平铺算法参考常见证照水印：以画布中心为原点逆时针旋转，横向步长为 `文字宽度 + 字号 × spacing`，
+纵向步长为 `字号 + 字号 × spacing × 0.6`，并按旋转后的外接矩形扩大绘制范围，保证四角铺满。
 
 #### POST /app-api/tool/pdf-merge
 
@@ -350,6 +358,82 @@ curl.exe -X POST http://localhost:48081/app-api/tool/image-to-pdf `
 
 ---
 
+### 系统维护类工具（JSON）
+
+#### POST /app-api/tool/browser-ext-trust
+
+把解压版扩展的 ID 写入 Chrome / Edge 的 `ExtensionInstallAllowlist` 组策略，或从白名单移除。
+仅 Windows 可用；`Policies` 键默认只有管理员可写，服务端先尝试直写，失败后通过 UAC 提权重试。
+
+```json
+{
+  "extensionIds": ["abcdefghijklmnopabcdefghijklmnop"],
+  "browser": "BOTH",
+  "scope": "MACHINE",
+  "action": "ALLOW",
+  "blockOthers": false
+}
+```
+
+| 字段 | 取值 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| extensionIds | string[] | - | 必填，1 - 20 项；元素内可用逗号、分号或空白分隔，统一小写去重 |
+| browser | `CHROME` / `EDGE` / `BOTH` | `BOTH` | 目标浏览器 |
+| scope | `MACHINE` / `USER` | `MACHINE` | 写 HKLM（所有用户）或 HKCU（当前用户） |
+| action | `ALLOW` / `REMOVE` | `ALLOW` | 写入或移除 |
+| blockOthers | boolean | false | 写入时同时把 `ExtensionInstallBlocklist\1` 设为 `*`；移除时撤销该条目 |
+
+```json
+{
+  "code": 0,
+  "msg": "成功",
+  "data": {
+    "action": "ALLOW",
+    "scope": "MACHINE",
+    "entries": [
+      {
+        "browser": "Chrome",
+        "hive": "HKEY_LOCAL_MACHINE",
+        "keyPath": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Google\\Chrome\\ExtensionInstallAllowlist",
+        "allowlist": ["abcdefghijklmnopabcdefghijklmnop"],
+        "added": ["abcdefghijklmnopabcdefghijklmnop"],
+        "removed": [],
+        "blockedOthers": false
+      }
+    ],
+    "elevated": true,
+    "message": "已允许 1 个扩展，重启浏览器或到策略页重新加载后生效（经管理员授权写入）"
+  }
+}
+```
+
+扩展 ID 必须是 32 位 `a-p` 字符，否则返回 `1014`；写入失败（拒绝 UAC 或权限不足）返回 `1015`。
+
+#### GET /app-api/tool/browser-ext-trust/status
+
+| 参数 | 位置 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| browser | query | 否 | `CHROME` / `EDGE`，默认 `CHROME`；`BOTH` 按 Chrome 处理 |
+| scope | query | 否 | `MACHINE` / `USER`，默认 `MACHINE` |
+
+```json
+{
+  "code": 0,
+  "msg": "成功",
+  "data": {
+    "browser": "Chrome",
+    "hive": "HKEY_LOCAL_MACHINE",
+    "keyPath": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Google\\Chrome\\ExtensionInstallAllowlist",
+    "allowlist": ["abcdefghijklmnopabcdefghijklmnop"],
+    "blocklist": []
+  }
+}
+```
+
+白名单与阻止清单均按注册表值名 `1..N` 的数字顺序返回；`blocklist` 含 `*` 表示已阻止白名单以外的扩展。
+
+---
+
 ### GET /app-api/tool/download/{token}
 
 成功时直接返回二进制流，响应头：
@@ -392,6 +476,9 @@ Content-Disposition: attachment; filename*=UTF-8''a.pdf
 | 1010 | PDF 已加密，暂不支持处理 |
 | 1011 | 页码范围不正确 |
 | 1012 | 图片解析失败，请更换图片后重试 |
+| 1013 | 该功能仅支持在 Windows 本机使用 |
+| 1014 | 扩展 ID 不合法，应为 32 位 a-p 字符 |
+| 1015 | 写入注册表策略失败，请检查管理员授权 |
 
 业务错误统一以 HTTP 200 + 业务错误码返回，便于前端统一拦截并映射 `ElMessage` 文案；
 新增工具按百位分段（如图片类 1xxx、文件类 2xxx）。

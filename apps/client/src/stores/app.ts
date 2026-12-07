@@ -11,9 +11,43 @@ interface AppState {
   initialized: boolean
 }
 
+/**
+ * 纯客户端工具：全部在浏览器 / WebView 内完成，不请求后端。
+ * 若后端目录后来出现相同 code，则以服务端定义为准。
+ */
+const LOCAL_TOOLS: ToolDefinition[] = [
+  {
+    code: 'image-badge',
+    name: '照片制作徽章',
+    categoryCode: 'image',
+    categoryName: '图片处理',
+    description: '上传一张照片，本地生成圆形 / 圆角方形 / 六边形徽章，可调边框、缩放与文字，导出透明 PNG。',
+    icon: 'Medal',
+    path: '/tools/image-badge',
+    status: 'ENABLED',
+    platforms: ['web', 'desktop', 'mobile']
+  },
+  {
+    code: 'image-bead-pattern',
+    name: '照片制作拼豆图纸',
+    categoryCode: 'image',
+    categoryName: '图片处理',
+    description: '上传照片生成拼豆网格图纸，自动匹配色号，导出 PNG 图纸与配色清单。',
+    icon: 'Grid',
+    path: '/tools/image-bead-pattern',
+    status: 'ENABLED',
+    platforms: ['web', 'desktop', 'mobile']
+  }
+]
+
+function withLocalTools(tools: ToolDefinition[]): ToolDefinition[] {
+  const codes = new Set(tools.map((tool) => tool.code))
+  return [...tools, ...LOCAL_TOOLS.filter((tool) => !codes.has(tool.code))]
+}
+
 export const useAppStore = defineStore('app', {
   state: (): AppState => ({
-    tools: [],
+    tools: [...LOCAL_TOOLS],
     quota: null,
     catalogLoading: false,
     serverOnline: false,
@@ -48,7 +82,7 @@ export const useAppStore = defineStore('app', {
     async loadCatalog() {
       this.catalogLoading = true
       try {
-        this.tools = await fetchCatalog()
+        this.tools = withLocalTools(await fetchCatalog())
       } catch {
         // 错误提示已由 axios 拦截器统一处理，这里保持页面可用
       } finally {

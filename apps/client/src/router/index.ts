@@ -41,6 +41,18 @@ const router = createRouter({
           meta: { title: '图片加水印' }
         },
         {
+          path: 'tools/image-badge',
+          name: 'image-badge',
+          component: () => import('@/views/ToolsImageBadge.vue'),
+          meta: { title: '照片制作徽章' }
+        },
+        {
+          path: 'tools/image-bead-pattern',
+          name: 'image-bead-pattern',
+          component: () => import('@/views/ToolsImageBeadPattern.vue'),
+          meta: { title: '照片制作拼豆图纸' }
+        },
+        {
           path: 'tools/pdf-merge',
           name: 'pdf-merge',
           component: () => import('@/views/ToolsPdfMerge.vue'),
@@ -75,6 +87,12 @@ const router = createRouter({
           name: 'http-probe',
           component: () => import('@/views/ToolsHttpProbe.vue'),
           meta: { title: 'HTTP 探测' }
+        },
+        {
+          path: 'tools/browser-ext-trust',
+          name: 'browser-ext-trust',
+          component: () => import('@/views/ToolsBrowserExtTrust.vue'),
+          meta: { title: '浏览器插件信任' }
         },
         {
           path: 'about',

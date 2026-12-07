@@ -46,9 +46,7 @@ public class ImageProcessor {
     private static final String[] PREFERRED_FONTS = {
             "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "SimHei", "SansSerif"};
 
-    private static final int SHADOW_OFFSET = 2;
-
-    private static final int SHADOW_ALPHA = 60;
+    private static final int MIN_RENDER_FONT_SIZE = 10;
 
     private volatile String watermarkFontFamily;
 
@@ -127,6 +125,9 @@ public class ImageProcessor {
     /**
      * 在图片上叠加文字水印。
      *
+     * <p>平铺模式参考常见证照水印做法：字号按图片宽度百分比换算，绕画布中心逆时针旋转后
+     * 按网格重复绘制，覆盖整张图片；单条模式按九宫格定位。</p>
+     *
      * @param source  原图
      * @param options 水印参数
      * @return 加水印后的位图
@@ -137,31 +138,90 @@ public class ImageProcessor {
         BufferedImage target = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = target.createGraphics();
         try {
+            graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
             graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
                     RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             graphics.drawImage(source, 0, 0, null);
-            Font font = new Font(resolveFontFamily(), Font.BOLD, options.getFontSize());
-            graphics.setFont(font);
-            FontMetrics metrics = graphics.getFontMetrics(font);
             String text = options.getText();
-            int textWidth = metrics.stringWidth(text);
-            int textHeight = metrics.getHeight();
-            int padding = Math.max(options.getPadding(), 0);
-            int x = resolveX(options.getPosition(), width, textWidth, padding);
-            int y = resolveY(options.getPosition(), height, textHeight, padding) + metrics.getAscent();
+            if (text == null || text.isBlank()) {
+                return target;
+            }
+            int fontSize = Math.max(MIN_RENDER_FONT_SIZE,
+                    (int) Math.round(width * options.getFontSizePercent() / 100.0));
+            Font font = new Font(resolveFontFamily(), Font.BOLD, fontSize);
+            FontMetrics metrics = graphics.getFontMetrics(font);
             float alpha = Math.min(1f, Math.max(0.01f, options.getOpacity() / 100f));
-
-            graphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha * SHADOW_ALPHA / 100f));
-            graphics.setColor(Color.BLACK);
-            graphics.drawString(text, x + SHADOW_OFFSET, y + SHADOW_OFFSET);
-
+            graphics.setFont(font);
             graphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
             graphics.setColor(parseColor(options.getColor()));
-            graphics.drawString(text, x, y);
+
+            if (options.getMode() == WatermarkMode.TILE) {
+                drawTiled(graphics, text, metrics, width, height, fontSize, options);
+            } else {
+                drawSingle(graphics, text, metrics, width, height, options);
+            }
         } finally {
             graphics.dispose();
         }
         return target;
+    }
+
+    /**
+     * 绕画布中心旋转后按网格平铺文字，使用旋转后的外接范围保证四角也被覆盖。
+     *
+     * @param graphics 画布
+     * @param text     水印文字
+     * @param metrics  字体度量
+     * @param width    画布宽
+     * @param height   画布高
+     * @param fontSize 字号像素
+     * @param options  水印参数
+     */
+    private void drawTiled(Graphics2D graphics, String text, FontMetrics metrics, int width, int height,
+                           int fontSize, ImageWatermarkOptions options) {
+        double radians = Math.toRadians(options.getAngle());
+        double cos = Math.abs(Math.cos(radians));
+        double sin = Math.abs(Math.sin(radians));
+        int textWidth = metrics.stringWidth(text);
+        double xStep = Math.max(1, textWidth + fontSize * options.getSpacing());
+        double yStep = Math.max(1, fontSize + fontSize * options.getSpacing() * 0.6);
+        double halfWidth = (width * cos + height * sin) / 2 + textWidth;
+        double halfHeight = (width * sin + height * cos) / 2 + fontSize;
+        float baselineOffset = (metrics.getAscent() - metrics.getDescent()) / 2f;
+
+        Graphics2D tileGraphics = (Graphics2D) graphics.create();
+        try {
+            tileGraphics.translate(width / 2.0, height / 2.0);
+            tileGraphics.rotate(-radians);
+            for (double y = -halfHeight; y <= halfHeight; y += yStep) {
+                for (double x = -halfWidth; x <= halfWidth; x += xStep) {
+                    tileGraphics.drawString(text, (float) (x - textWidth / 2.0), (float) (y + baselineOffset));
+                }
+            }
+        } finally {
+            tileGraphics.dispose();
+        }
+    }
+
+    /**
+     * 绘制单条水印，按九宫格位置与边距定位。
+     *
+     * @param graphics 画布
+     * @param text     水印文字
+     * @param metrics  字体度量
+     * @param width    画布宽
+     * @param height   画布高
+     * @param options  水印参数
+     */
+    private void drawSingle(Graphics2D graphics, String text, FontMetrics metrics, int width, int height,
+                            ImageWatermarkOptions options) {
+        int textWidth = metrics.stringWidth(text);
+        int textHeight = metrics.getHeight();
+        int padding = Math.max(options.getPadding(), 0);
+        int x = resolveX(options.getPosition(), width, textWidth, padding);
+        int y = resolveY(options.getPosition(), height, textHeight, padding) + metrics.getAscent();
+        graphics.drawString(text, x, y);
     }
 
     /**

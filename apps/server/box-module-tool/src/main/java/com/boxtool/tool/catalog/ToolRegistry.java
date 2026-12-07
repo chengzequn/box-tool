@@ -14,6 +14,8 @@ public class ToolRegistry {
 
     private static final List<String> ALL_PLATFORMS = List.of("web", "desktop", "mobile");
 
+    private static final List<String> DESKTOP_PLATFORMS = List.of("web", "desktop");
+
     private static final String CATEGORY_NETWORK = "network";
 
     private static final String CATEGORY_FILE = "file";
@@ -22,6 +24,8 @@ public class ToolRegistry {
 
     private static final String CATEGORY_VIDEO = "video";
 
+    private static final String CATEGORY_SYSTEM = "system";
+
     private static final String CATEGORY_NETWORK_NAME = "网络维护";
 
     private static final String CATEGORY_FILE_NAME = "文件转换";
@@ -29,6 +33,8 @@ public class ToolRegistry {
     private static final String CATEGORY_IMAGE_NAME = "图片处理";
 
     private static final String CATEGORY_VIDEO_NAME = "视频处理";
+
+    private static final String CATEGORY_SYSTEM_NAME = "系统维护";
 
     private final List<ToolDefinition> tools = List.of(
             new ToolDefinition(ToolCodes.IMAGE_TO_PDF, "图片转 PDF", CATEGORY_IMAGE, CATEGORY_IMAGE_NAME,
@@ -41,7 +47,7 @@ public class ToolRegistry {
                     "批量修改图片分辨率与尺寸", "ScaleToOriginal", "/tools/image-resize", ToolStatus.ENABLED,
                     ALL_PLATFORMS),
             new ToolDefinition(ToolCodes.IMAGE_WATERMARK, "图片加水印", CATEGORY_IMAGE, CATEGORY_IMAGE_NAME,
-                    "为图片批量添加文字水印", "Brush", "/tools/image-watermark", ToolStatus.ENABLED,
+                    "为图片批量添加铺满整图的文字水印", "Brush", "/tools/image-watermark", ToolStatus.ENABLED,
                     ALL_PLATFORMS),
             new ToolDefinition(ToolCodes.PDF_MERGE, "PDF 合并", CATEGORY_FILE, CATEGORY_FILE_NAME,
                     "多个 PDF 按顺序合并为一个文件", "DocumentCopy", "/tools/pdf-merge", ToolStatus.ENABLED,
@@ -64,7 +70,10 @@ public class ToolRegistry {
                     ALL_PLATFORMS),
             new ToolDefinition(ToolCodes.HTTP_PROBE, "HTTP 探测", CATEGORY_NETWORK, CATEGORY_NETWORK_NAME,
                     "探测站点状态码、重定向链与响应头", "Monitor", "/tools/http-probe", ToolStatus.ENABLED,
-                    ALL_PLATFORMS)
+                    ALL_PLATFORMS),
+            new ToolDefinition(ToolCodes.BROWSER_EXT_TRUST, "浏览器插件信任", CATEGORY_SYSTEM, CATEGORY_SYSTEM_NAME,
+                    "把扩展 ID 写入 Chrome / Edge 组策略白名单，解除解压版扩展被停用的问题", "Key",
+                    "/tools/browser-ext-trust", ToolStatus.ENABLED, DESKTOP_PLATFORMS)
     );
 
     /**

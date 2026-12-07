@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import QuotaBadge from '@/components/QuotaBadge.vue'
@@ -19,9 +19,26 @@ const navItems = [
 
 const activeCategory = computed(() => (route.query.category as string | undefined) ?? 'all')
 
+const ASIDE_COLLAPSED_KEY = 'boxtool.layout.asideCollapsed'
+const collapsed = ref(false)
+
 onMounted(() => {
   store.initialize()
+  try {
+    collapsed.value = localStorage.getItem(ASIDE_COLLAPSED_KEY) === '1'
+  } catch {
+    /* localStorage 不可用时忽略 */
+  }
 })
+
+function toggleCollapsed() {
+  collapsed.value = !collapsed.value
+  try {
+    localStorage.setItem(ASIDE_COLLAPSED_KEY, collapsed.value ? '1' : '0')
+  } catch {
+    /* localStorage 不可用时忽略 */
+  }
+}
 
 function isActive(path: string) {
   return path === '/' ? route.path === '/' : route.path.startsWith(path)
@@ -37,8 +54,28 @@ function selectCategory(code: string) {
 </script>
 
 <template>
-  <div class="layout">
+  <div class="layout" :class="{ 'is-collapsed': collapsed }">
     <header class="layout__header">
+      <button
+        class="layout__toggle"
+        type="button"
+        :title="collapsed ? '展开工具分类' : '收起工具分类'"
+        :aria-label="collapsed ? '展开工具分类' : '收起工具分类'"
+        :aria-expanded="!collapsed"
+        @click="toggleCollapsed"
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            :d="collapsed ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'"
+          />
+        </svg>
+      </button>
+
       <div class="layout__brand" @click="go('/')">
         <div class="layout__logo">箱</div>
         <div class="layout__brand-text">
@@ -121,6 +158,26 @@ function selectCategory(code: string) {
     cursor: pointer;
   }
 
+  &__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid $border-color;
+    border-radius: 8px;
+    background: #fff;
+    color: $text-secondary;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+      color: $primary;
+      border-color: $primary;
+    }
+  }
+
   &__logo {
     display: flex;
     align-items: center;
@@ -179,6 +236,18 @@ function selectCategory(code: string) {
     padding: 20px 14px;
     border-right: 1px solid $border-color;
     background: #fff;
+    overflow: hidden;
+    transition:
+      width 0.22s ease,
+      flex-basis 0.22s ease,
+      padding 0.22s ease;
+  }
+
+  &.is-collapsed &__aside {
+    width: 0;
+    flex: 0 0 0;
+    padding: 20px 0;
+    border-right-width: 0;
   }
 
   &__aside-title {

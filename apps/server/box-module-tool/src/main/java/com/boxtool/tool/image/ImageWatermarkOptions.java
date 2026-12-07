@@ -14,27 +14,42 @@ public class ImageWatermarkOptions {
     private String text;
 
     /**
-     * 字号（像素）
+     * 排版方式，默认平铺铺满
      */
-    private int fontSize = 32;
+    private WatermarkMode mode = WatermarkMode.TILE;
+
+    /**
+     * 字号占图片宽度的百分比（1 - 20）
+     */
+    private double fontSizePercent = 5;
+
+    /**
+     * 平铺间距，相对字号大小的倍数（0.5 - 8）
+     */
+    private double spacing = 2;
+
+    /**
+     * 逆时针倾斜角度，单位度（0 - 90），仅平铺模式生效
+     */
+    private double angle = 30;
 
     /**
      * 文字颜色，#RRGGBB 格式
      */
-    private String color = "#FFFFFF";
+    private String color = "#9CA3AF";
 
     /**
      * 不透明度（5 - 100）
      */
-    private int opacity = 55;
+    private int opacity = 35;
 
     /**
-     * 水印位置
+     * 单条水印位置，仅单条模式生效
      */
-    private WatermarkPosition position = WatermarkPosition.BOTTOM_RIGHT;
+    private WatermarkPosition position = WatermarkPosition.CENTER;
 
     /**
-     * 距图片边缘的留白（像素）
+     * 单条水印距图片边缘的留白（像素），仅单条模式生效
      */
     private int padding = 24;
 

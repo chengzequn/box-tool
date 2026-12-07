@@ -27,7 +27,10 @@ public enum ErrorCode {
     NETWORK_ERROR(1009, "探测失败，请检查目标地址或网络"),
     PDF_ENCRYPTED(1010, "PDF 已加密，暂不支持处理"),
     PAGE_RANGE_INVALID(1011, "页码范围不正确"),
-    IMAGE_DECODE_FAILED(1012, "图片解析失败，请更换图片后重试");
+    IMAGE_DECODE_FAILED(1012, "图片解析失败，请更换图片后重试"),
+    PLATFORM_NOT_SUPPORTED(1013, "该功能仅支持在 Windows 本机使用"),
+    EXTENSION_ID_INVALID(1014, "扩展 ID 不合法，应为 32 位 a-p 字符"),
+    POLICY_WRITE_FAILED(1015, "写入注册表策略失败，请检查管理员授权");
 
     private final int code;
 

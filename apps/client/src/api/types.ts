@@ -71,6 +71,8 @@ export interface ToolResult {
 
 export type OutputImageFormat = 'AUTO' | 'JPEG' | 'PNG'
 
+export type WatermarkMode = 'TILE' | 'SINGLE'
+
 export type WatermarkPosition =
   | 'TOP_LEFT'
   | 'TOP_CENTER'
@@ -102,11 +104,20 @@ export interface ImageResizeOptions {
 
 export interface ImageWatermarkOptions {
   text: string
-  fontSize: number
+  /** 平铺铺满或单条 */
+  mode: WatermarkMode
+  /** 字号占图片宽度的百分比 1-20 */
+  fontSizePercent: number
+  /** 平铺间距，字号倍数 0.5-8 */
+  spacing: number
+  /** 倾斜角度 0-90，仅平铺模式生效 */
+  angle: number
   color: string
   /** 不透明度 5-100 */
   opacity: number
+  /** 单条模式的位置 */
   position: WatermarkPosition
+  /** 单条模式的边距 */
   padding: number
   format: OutputImageFormat
   fileName?: string
@@ -186,4 +197,47 @@ export interface HttpProbeResult {
   headers: Record<string, string[]>
   contentType: string
   contentLength: number
+}
+
+export type BrowserTarget = 'CHROME' | 'EDGE' | 'BOTH'
+
+export type PolicyScope = 'MACHINE' | 'USER'
+
+export type BrowserPolicyAction = 'ALLOW' | 'REMOVE'
+
+export interface BrowserPolicyRequest {
+  /** 扩展 ID，元素内也可用逗号或空白分隔 */
+  extensionIds: string[]
+  browser: BrowserTarget
+  scope: PolicyScope
+  action: BrowserPolicyAction
+  /** 允许时同时阻止白名单以外的扩展，移除时撤销该限制 */
+  blockOthers: boolean
+}
+
+export interface BrowserPolicyEntry {
+  browser: string
+  hive: string
+  keyPath: string
+  allowlist: string[]
+  added: string[]
+  removed: string[]
+  blockedOthers: boolean
+}
+
+export interface BrowserPolicyResult {
+  action: string
+  scope: string
+  entries: BrowserPolicyEntry[]
+  /** 是否通过 UAC 提权完成写入 */
+  elevated: boolean
+  message: string
+}
+
+export interface BrowserPolicyStatus {
+  browser: string
+  hive: string
+  keyPath: string
+  allowlist: string[]
+  blocklist: string[]
 }

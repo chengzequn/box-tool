@@ -70,7 +70,7 @@ public class ImageToolController {
      * 为图片添加文字水印。
      *
      * @param files   图片文件，支持多张
-     * @param options 参数 JSON，例如 {"text":"样张","fontSize":32,"position":"BOTTOM_RIGHT"}
+     * @param options 参数 JSON，例如 {"text":"样张","mode":"TILE","fontSizePercent":5,"angle":30}
      * @return 转换结果，含下载地址与剩余次数
      */
     @PostMapping("/image-watermark")

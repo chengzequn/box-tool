@@ -1,5 +1,12 @@
+import { ElMessage } from 'element-plus'
+import { isTauri } from '@/platform/runtime'
+import { browserPolicyApplyLocal, browserPolicyStatusLocal } from '@/platform/tauriBrowser'
 import { API_BASE, get, post, postForm } from './client'
 import type {
+  BrowserPolicyRequest,
+  BrowserPolicyResult,
+  BrowserPolicyStatus,
+  BrowserTarget,
   ConvertResult,
   DnsLookupRequest,
   DnsLookupResult,
@@ -12,6 +19,7 @@ import type {
   PdfMergeOptions,
   PdfSplitOptions,
   PdfToImageOptions,
+  PolicyScope,
   PortCheckRequest,
   PortCheckResult,
   QuotaInfo,
@@ -99,6 +107,54 @@ export function lookupDns(request: DnsLookupRequest): Promise<DnsLookupResult> {
 /** HTTP 探测 */
 export function probeHttp(request: HttpProbeRequest): Promise<HttpProbeResult> {
   return post<HttpProbeResult>('/tool/http-probe', request)
+}
+
+/**
+ * 写入或移除浏览器扩展信任策略。
+ *
+ * 桌面端由 Rust 直接调 reg.exe 完成（含 UAC 提权），Web 端才请求服务端。
+ */
+export function applyBrowserExtTrust(request: BrowserPolicyRequest): Promise<BrowserPolicyResult> {
+  if (isTauri()) {
+    return browserPolicyApplyLocal(request).catch((error: unknown) => {
+      ElMessage.error(resolveLocalMessage(error))
+      throw error
+    })
+  }
+  return post<BrowserPolicyResult>('/tool/browser-ext-trust', request)
+}
+
+/**
+ * 查询浏览器扩展信任策略现状。
+ *
+ * 桌面端由 Rust 直接读注册表，Web 端才请求服务端。
+ */
+export function fetchBrowserExtTrustStatus(
+  browser: BrowserTarget,
+  scope: PolicyScope
+): Promise<BrowserPolicyStatus> {
+  if (isTauri()) {
+    return browserPolicyStatusLocal(browser, scope).catch((error: unknown) => {
+      ElMessage.error(resolveLocalMessage(error))
+      throw error
+    })
+  }
+  return get<BrowserPolicyStatus>('/tool/browser-ext-trust/status', { browser, scope })
+}
+
+/**
+ * 归一化桌面端本地通道的报错文案（与 axios 拦截器的提示行为对齐）。
+ *
+ * @param error Rust invoke 返回的错误，通常是字符串
+ */
+function resolveLocalMessage(error: unknown): string {
+  if (typeof error === 'string' && error.trim()) {
+    return error
+  }
+  if (error instanceof Error && error.message) {
+    return error.message
+  }
+  return '本地操作失败，请重试'
 }
 
 /**

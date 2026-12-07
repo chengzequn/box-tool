@@ -111,6 +111,34 @@ ToolResultVO{taskId,fileName,size,downloadUrl,expiresAt,remainQuota,details[]}
 网络工具的准入由 `TargetGuard` 统一负责：云元数据地址始终拒绝；`box.net.allow-private-target`
 控制是否放行内网/本机（本地工具箱默认 `true`，生产建议 `false`）。
 
+### 2.5 浏览器扩展信任（Windows 注册表）
+
+Chrome / Edge 会把解压版扩展判定为不受信任并停用，需要把扩展 ID 写入组策略白名单。该工具不经过
+`ToolFileSupport`，链路更短：
+
+```text
+BrowserExtTrustController  POST /app-api/tool/browser-ext-trust
+      │  BrowserPolicyRequest（ids / browser / scope / action / blockOthers）
+      ▼
+BrowserExtTrustService
+      ├─ 归一化 ID（32 位 a-p、小写去重、最多 20 个）
+      ├─ 计算目标白名单 / 阻止清单（按 1..N 连续编号）
+      └─ WindowsRegistryAccessor
+            ├─ reg query  读取现有值（按数字键名排序）
+            ├─ 写临时 .cmd 批量执行 reg delete / reg add
+            └─ 直写失败 → powershell Start-Process -Verb RunAs 提权重试
+      ▼
+BrowserPolicyResultVO{action, scope, entries[], elevated, message}
+```
+
+`WindowsRegistryAccessor` 只依赖系统自带 `reg.exe` / `powershell.exe`，命令统一落临时批处理，
+避免逐条命令行转义；读取失败返回空列表，写入失败透传退出码与输出摘要。策略键固定为：
+
+- Chrome：`SOFTWARE\Policies\Google\Chrome\ExtensionInstallAllowlist`
+- Edge：`SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallAllowlist`
+
+该接口操作的是 **运行服务端那台机器** 的注册表，定位为本地工具箱；部署到远程服务器时不应暴露给外部用户。
+
 ## 3. 客户端设计
 
 ### 3.1 目录职责
@@ -122,7 +150,7 @@ ToolResultVO{taskId,fileName,size,downloadUrl,expiresAt,remainQuota,details[]}
 | `src/composables` | `useFileQueue`（文件队列与校验）、`useToolRunner`（提交、配额同步、下载） |
 | `src/stores` | Pinia：工具清单、配额快照（按当前工具）、服务端健康状态 |
 | `src/layouts` | 侧栏 + 顶栏响应式骨架，窄屏收成抽屉 |
-| `src/views` | `HomeView` 工具宫格、`ToolsImageToPdf`、`ToolsImageCompress/Resize/Watermark`、`ToolsPdfMerge/Split/ToImage`、`ToolsPortCheck/DnsLookup/HttpProbe`、`AboutView` |
+| `src/views` | `HomeView` 工具宫格、`ToolsImageToPdf`、`ToolsImageCompress/Resize/Watermark`、`ToolsPdfMerge/Split/ToImage`、`ToolsPortCheck/DnsLookup/HttpProbe`、`ToolsBrowserExtTrust`、`AboutView` |
 | `src/components` | `ToolCard`、`FileDropzone`、`QuotaBadge`；`components/tool/` 下 `ToolPanel`（双栏骨架）、`ResultPanel`、`FileQueue` |
 | `src-tauri` | Tauri v2 配置、能力声明、`convert_images_to_pdf` / `probe_port` / `dns_lookup` 命令 |
 

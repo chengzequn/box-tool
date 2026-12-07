@@ -65,6 +65,11 @@ public final class ToolCodes {
      */
     public static final String HTTP_PROBE = "http-probe";
 
+    /**
+     * 浏览器插件信任
+     */
+    public static final String BROWSER_EXT_TRUST = "browser-ext-trust";
+
     private ToolCodes() {
     }
 }

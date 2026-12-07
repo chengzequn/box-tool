@@ -41,9 +41,9 @@ public class ImageToolProperties {
     private int minDimension = 16;
 
     /**
-     * 水印字号上限（像素）
+     * 水印字号上限（占图片宽度的百分比）
      */
-    private int maxFontSize = 400;
+    private double maxFontPercent = 20;
 
     /**
      * 水印不透明度下限（百分比）

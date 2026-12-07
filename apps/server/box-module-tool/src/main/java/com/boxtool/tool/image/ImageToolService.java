@@ -32,7 +32,13 @@ public class ImageToolService {
 
     private static final String IMAGE_TYPE_HINT = "JPG/PNG/BMP/GIF";
 
-    private static final int MIN_FONT_SIZE = 8;
+    private static final double MIN_FONT_PERCENT = 1;
+
+    private static final double MIN_SPACING = 0.5;
+
+    private static final double MAX_SPACING = 8;
+
+    private static final double MAX_ANGLE = 90;
 
     private static final int MAX_PADDING = 500;
 
@@ -152,7 +158,8 @@ public class ImageToolService {
         }
         List<ResultDetail> details = List.of(
                 new ResultDetail("处理图片", produced.size() + " 张"),
-                new ResultDetail("水印文字", safeOptions.getText()));
+                new ResultDetail("水印文字", safeOptions.getText()),
+                new ResultDetail("排版方式", safeOptions.getMode() == WatermarkMode.TILE ? "平铺铺满" : "单条"));
         log.info("图片加水印完成 owner:{}, files:{}", user.ownerKey(), files.size());
         return deliver(user, ToolCodes.IMAGE_WATERMARK, produced, safeOptions.getFileName(),
                 DEFAULT_WATERMARK_NAME, details);
@@ -238,11 +245,17 @@ public class ImageToolService {
             throw new ServiceException(ErrorCode.BAD_REQUEST, "请填写水印文字");
         }
         safeOptions.setText(safeOptions.getText().trim());
-        safeOptions.setFontSize(clamp(safeOptions.getFontSize(), MIN_FONT_SIZE, properties.getMaxFontSize()));
+        if (safeOptions.getMode() == null) {
+            safeOptions.setMode(WatermarkMode.TILE);
+        }
+        safeOptions.setFontSizePercent(clamp(safeOptions.getFontSizePercent(), MIN_FONT_PERCENT,
+                properties.getMaxFontPercent()));
+        safeOptions.setSpacing(clamp(safeOptions.getSpacing(), MIN_SPACING, MAX_SPACING));
+        safeOptions.setAngle(clamp(safeOptions.getAngle(), 0, MAX_ANGLE));
         safeOptions.setOpacity(clamp(safeOptions.getOpacity(), properties.getMinOpacity(), properties.getMaxOpacity()));
         safeOptions.setPadding(clamp(safeOptions.getPadding(), 0, MAX_PADDING));
         if (safeOptions.getPosition() == null) {
-            safeOptions.setPosition(WatermarkPosition.BOTTOM_RIGHT);
+            safeOptions.setPosition(WatermarkPosition.CENTER);
         }
         if (safeOptions.getFormat() == null) {
             safeOptions.setFormat(ImageFormat.AUTO);
@@ -331,6 +344,18 @@ public class ImageToolService {
      * @return 裁剪后的值
      */
     private int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(value, max));
+    }
+
+    /**
+     * 区间裁剪（浮点数）。
+     *
+     * @param value 原值
+     * @param min   下限
+     * @param max   上限
+     * @return 裁剪后的值
+     */
+    private double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(value, max));
     }
 

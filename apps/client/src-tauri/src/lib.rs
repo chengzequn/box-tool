@@ -1,3 +1,4 @@
+mod browser_policy;
 mod net;
 mod pdf;
 
@@ -62,6 +63,26 @@ fn dns_lookup(host: String, record_type: String) -> Result<net::DnsLookupRespons
     net::dns_lookup(&host, &record_type)
 }
 
+/// 本地查询浏览器扩展信任策略（reg.exe），桌面端不走后端。
+#[tauri::command]
+async fn browser_policy_status(browser: String, scope: String) -> Result<browser_policy::PolicyStatus, String> {
+    match tauri::async_runtime::spawn_blocking(move || browser_policy::status(&browser, &scope)).await {
+        Ok(status) => Ok(status),
+        Err(error) => Err(format!("本地查询失败: {}", error)),
+    }
+}
+
+/// 本地写入 / 移除浏览器扩展信任策略，必要时 UAC 提权。
+#[tauri::command]
+async fn browser_policy_apply(
+    request: browser_policy::PolicyRequest,
+) -> Result<browser_policy::PolicyResult, String> {
+    match tauri::async_runtime::spawn_blocking(move || browser_policy::apply(request)).await {
+        Ok(result) => result,
+        Err(error) => Err(format!("本地写入失败: {}", error)),
+    }
+}
+
 /// 启动桌面应用。
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -71,7 +92,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             convert_images_to_pdf,
             probe_port,
-            dns_lookup
+            dns_lookup,
+            browser_policy_status,
+            browser_policy_apply
         ])
         .run(tauri::generate_context!())
         .expect("启动 Tauri 应用失败");
